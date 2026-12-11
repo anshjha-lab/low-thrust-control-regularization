@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, cite it using the metadata below. This provisional
+  citation will be updated for the first reviewed public release.
+title: "Low-Thrust Control Regularization"
+type: software
+authors:
+  - family-names: Jha
+    given-names: Ansh
+version: 0.1.0
