@@ -2,8 +2,8 @@ function buildMEE(method, prefix)
     NofStates = 7; % 6 for MEE states and 1 for mass
 
     syms t p f g h k L ux uy uz m T_max c rho
-    delta = sym('delta', 'real'); % delta is a matlab function apparently
-    mu = sym('mu', 'real'); % mu is a matlab function apparently too
+    delta = sym('delta', 'real'); % Declare the throttle symbol explicitly.
+    mu = sym('mu', 'real'); % Declare the gravitational parameter explicitly.
 
     X = [p; f; g; h; k; L];
     X_a = [X; m];

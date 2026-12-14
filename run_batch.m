@@ -1,5 +1,6 @@
-% Earth-to-Dionysus Indirect Optimization with 100 runs for each
-% combination. 4 Combinations exist for 2 coordinates set and 2 smoothing methods
+%RUN_BATCH Compare Cartesian/MEE coordinates and Tanh/L2-norm smoothing.
+% The default experiment uses 100 seeded attempts for each of the four cases.
+% Results are saved below Results/Batch; existing results are analyzed on rerun.
 
 clc; clear; close all;
 
@@ -13,7 +14,7 @@ generatedFolder = fullfile(projectFolder, "Generated"); % Symbolic outputs
 
 mu_sun = 1.32712440018e11;
 
-model.mu = 1; % km^3/s^2
+model.mu = 1; % Nondimensional gravitational parameter
 model.DU = 1.495978707 * 1e8; % km
 model.TU = sqrt(model.DU^3/mu_sun); % s
 
@@ -27,7 +28,7 @@ params.g0 = 9.80665*1e-3 /(model.DU/model.TU^2); % km/s^2 into ND
 params.c = params.Isp*params.g0; % ND
 params.T_max = 0.32 /model.FU; % N(kg*m/s^2) into ND
 BC.TOF = 3534 *24*60*60/model.TU; % days into ND
-N_rev = 5;
+N_rev = 5; % Additional full revolutions in the MEE terminal longitude
 
 r_E = [-3637871.081; 147099798.784; -2261.441]/model.DU; % ND
 v_E = [-30.265097; -0.8486854; 0.505 *1e-4]/model.VU; % ND
@@ -53,10 +54,8 @@ shootingTol = 1e-6;
 maxStage1Trials = 10;
 NoOfAttempts = 100;
 
-% To keep the automation test running, each iteration gets 60 seconds to
-% run. This is to prevent spending unnecessary time when the solver gets
-% stuck to propagate the dynamics and STM
-maxGuessSeconds = 60; % Maximum of 60 seconds per iteration
+% Bound the propagation time for each initial costate trial.
+maxGuessSeconds = 60; % Seconds per initial-guess trial
 
 % Results Folder
 batchFolder = fullfile(projectFolder, "Results", "Batch");
@@ -380,8 +379,8 @@ end
 
 
 function [R, gradR] = SingleShooting_ResidualAndJacobian(zf, STMf, BC)
-% Propagate z0 via dynamics and calculate residual w.r.t BC. The variables
-% we have for this single shooting are costate values only.
+% Propagate the initial state and form the terminal boundary residual.
+% The shooting unknowns are the seven initial costate values.
 
     terminalError = zf(1:6) - BC.Xf(1:6);
     R = [terminalError; zf(14)];

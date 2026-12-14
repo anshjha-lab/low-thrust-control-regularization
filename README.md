@@ -1,99 +1,123 @@
 # Low-Thrust Control Regularization
 
-> Private development repository. Public release is paused until the owner has reviewed it manually.
-
-This MATLAB project studies minimum-fuel low-thrust transfers using indirect methods. It compares Tanh and L2-norm control regularization in Cartesian and modified equinoctial element (MEE) coordinates.
+Compare Tanh and L2-norm control smoothing for minimum-fuel Earth-to-Dionysus transfers using indirect shooting and numerical continuation. The implementation supports Cartesian and modified equinoctial element (MEE) formulations.
 
 ## Selected results
 
-### Transfer trajectory
+![Earth-to-Dionysus transfer with departure and arrival orbits and scaled thrust directions](media/figures/optimal-transfer.png)
 
-![Earth-to-Dionysus low-thrust transfer, with departure and arrival orbits and thrust direction](media/figures/optimal-transfer.png)
+*Reference L2-norm transfer at smoothing parameter ρ = 10⁻⁵. Distances are in AU and red arrows indicate scaled thrust direction.* [Vector PDF](media/figures/optimal-transfer.pdf)
 
-*Earth-to-Dionysus transfer for the L2-norm case at smoothing parameter ρ = 10⁻⁵. Axes are in AU; red arrows indicate scaled thrust direction.* Original vector figure: [optimal-transfer.pdf](media/figures/optimal-transfer.pdf).
+![Throttle and switching-function histories across continuation stages, and final mass versus smoothing parameter](media/figures/numerical-continuation.png)
 
-### Numerical continuation
+*L2-norm continuation from ρ = 1 to 10⁻⁵: throttle, switching function, and final mass.* [Vector PDF](media/figures/numerical-continuation.pdf)
 
-![Throttle, switching function, and final mass across the L2-norm smoothing continuation](media/figures/numerical-continuation.png)
+![Final-mass distributions for Cartesian and MEE formulations with Tanh and L2-norm smoothing](media/figures/method-comparison-boxchart.png)
 
-*L2-norm continuation showing throttle and switching-function histories as ρ decreases, plus final mass versus ρ.* Original: [numerical-continuation.pdf](media/figures/numerical-continuation.pdf).
+*Comparison of final mass across coordinate and smoothing choices.* [Vector PDF](media/figures/method-comparison-boxchart.pdf)
 
-### Method comparison
+These figures are reference outputs. The successful initial costate and original batch dataset are not included, so a new solve can converge to a different trajectory or fail to converge.
 
-![Final-mass box chart for Cartesian and MEE formulations with Tanh and L2-Norm regularization](media/figures/method-comparison-boxchart.png)
+## Requirements and quick start
 
-*Final-mass distributions for Cartesian and MEE formulations with Tanh and L2-norm regularization.* Original: [method-comparison-boxchart.pdf](media/figures/method-comparison-boxchart.pdf).
+Use MATLAB and Optimization Toolbox for the shooting solver (`fsolve`). Propagation uses MATLAB's `ode113`.
 
-## Repository map
+The default MEE workflow uses CasADi-generated C MEX functions. Install a CasADi MATLAB interface compatible with your MATLAB release, make it available on the MATLAB path, and configure a supported C compiler:
 
-- `MainAnshJha.m`: one transfer run followed by a six-stage smoothing continuation and the continuation, control, and trajectory figures.
-- `MainBatchAnshJha.m`: batch runner for four coordinate/regularization combinations; default is 100 attempts per combination and may take substantial time.
-- `Frame Convertions/`: Cartesian, classical-orbit-element, and MEE conversion functions.
-- `Symbolic/`: source equations, derivatives, code generation, throttle smoothing, and propagation helpers.
-- `Generated/`: generated MATLAB equation and derivative functions. Rebuild these from `Symbolic/`; do not hand-edit generated files.
-- `Plotting/`: continuation and transfer figures.
-- `media/figures/`: supplied high-resolution PDFs and README-sized PNG previews.
-- `report.pdf`: submitted course report retained in this private repository.
+```matlab
+mex -setup C
+```
 
-## Requirements and first-time setup
+The build helpers detect CasADi on the current MATLAB path and explain how to proceed if it is unavailable. They do not assume a particular installation directory or environment variable.
 
-Use MATLAB with Optimization Toolbox (`fsolve`, `ode113`). The default MEE workflow calls CasADi-generated MEX functions. It also requires a CasADi MATLAB interface compatible with your MATLAB release and a supported C compiler configured for MATLAB MEX.
-
-From MATLAB opened at the repository root, generate the CasADi functions and MEX files before the first MEE run:
+From the repository root, prepare generated functions and run one transfer:
 
 ```matlab
 addpath("Symbolic")
 buildAllCasadi()
 buildAllCasadiMex()
+run("run_transfer.m")
 ```
 
-Then run:
+The default settings are `method = "tanh"`, `coordinates = "mee"`, and `N_rev = 5`. The example uses a 4,000 kg initial mass, 0.32 N maximum thrust, 3,000 s specific impulse, and 3,534 days of flight time.
 
-```matlab
-run("MainAnshJha.m")
-```
+### Cartesian workflow without CasADi
 
-CasADi is not required for the Cartesian symbolic workflow: set `coordinates = "cartesian"` and `cartesianBackend = "symbolic"` in `MainAnshJha.m`, then generate its MATLAB functions with:
+In `run_transfer.m`, set `coordinates = "cartesian"` and `cartesianBackend = "symbolic"`, then run the script. The required generated MATLAB functions are already included. Regenerating those functions with `buildAll()` requires Symbolic Math Toolbox; running the included functions does not.
 
-```matlab
-addpath("Symbolic")
-buildAll()
-```
+## Repository structure
 
-That route requires Symbolic Math Toolbox. The batch runner defaults to MEX backends and runs all four cases; prepare the corresponding CasADi functions and MEX files first, then run `run("MainBatchAnshJha.m")` only when you intend to perform the full batch.
+| Path | Purpose |
+| --- | --- |
+| `run_transfer.m` | One transfer solve, continuation, and figures |
+| `run_batch.m` | Four formulation/smoothing combinations with seeded trials |
+| `benchmark.m` | Dynamics/STM timing and consistency comparisons |
+| `Frame Convertions/` | Cartesian, orbital-element, and MEE transformations |
+| `Symbolic/` | Equation definitions, smoothing laws, propagation helpers, and build tools |
+| `Generated/` | Generated MATLAB functions; rebuild from source rather than hand-editing |
+| `Plotting/` | Transfer, throttle, switching, and continuation figures |
+| `media/figures/` | README PNG figures and original PDFs |
+| `report.pdf` | Derivation and discussion of the method |
+| `CITATION.cff` | Software citation metadata |
 
-The build helpers skip outputs that already exist. If you change equations and need regenerated outputs, remove only the affected generated files first. After rebuilding CasADi C code, call `buildAllCasadiMex(true)` to force rebuilding existing MEX files. MEX binaries and batch result data are machine-specific/generated and are not included.
+## Choose settings and modify the model
 
-## Reproduce and adapt the figures
+Configuration is near the top of `run_transfer.m` and `run_batch.m`. Update both scripts when comparing identical physical problems.
 
-To generate the continuation and transfer figures for the documented L2-norm MEE example, edit the configuration near the top of `MainAnshJha.m` to:
+| What to change | Settings or source |
+| --- | --- |
+| Smoothing method | `method = "tanh"` or `"L2-norm"` in the single-run script; `cases` in the batch script |
+| Formulation | `coordinates = "cartesian"` or `"mee"` |
+| Cartesian backend | `cartesianBackend = "symbolic"` or `"mex"`; MEE currently uses MEX |
+| Spacecraft and transfer | `BC.m0`, `params.Isp`, `params.T_max`, `BC.TOF` |
+| Departure and arrival states | `r_E`, `v_E`, `r_D`, `v_D` |
+| MEE revolution count | `N_rev = 5`; adds full revolutions to the unwrapped terminal longitude |
+| Continuation and convergence | `rhoValues`, `shootingTol`, `maxStage1Trials`, `options`, `odeOptions` |
+| Smoothing equations | `Symbolic/smoothThrottle.m` |
+| Dynamics and derivatives | `Symbolic/buildCartesian.m`, `buildMEE.m`, and their CasADi equivalents |
+| Coordinate transformations | `Frame Convertions/` functions |
+| Plot styles and displayed quantities | `Plotting/plotContinuationControls.m`, `plotCartesianTransfer.m`, `plotMEETransfer.m` |
+
+Dimensional position and velocity inputs are in km and km/s. The scripts scale states, mass, thrust, and time before solving; retain consistent scaling when changing the physical values. The augmented state has seven physical states and seven costates. A change to that packing must also be reflected in equation generation, shooting residuals, STM propagation, and plotting.
+
+## Continuation, figures, and reproducibility
+
+The single-run script finds an initial costate at ρ = 1, then continues the accepted solution through `10.^-(0:5)`. It reports terminal residuals and creates continuation, control, and transfer figures.
+
+To explore the L2-norm five-revolution example, set these values in `run_transfer.m` and run it:
 
 ```matlab
 method = "L2-norm";
 coordinates = "mee";
-N_rev = 16;
-rhoValues = 10.^-(0:5);
+N_rev = 5;
 ```
 
-Then complete the first-time CasADi/MEX setup above and run the script. It seeks an initial costate using random guesses, then continues the accepted solution through ρ = 1, 10⁻¹, …, 10⁻⁵. The random guesses in this single-run script are not seeded, so convergence path and numerical values can vary. The supplied PDFs are reference results; the exact successful initial costate used to create them was not recorded here.
+The single-run initial guesses are random. To reproduce a new experiment, add `rng(seed,"twister")` after the script's `clear` command and record the seed, solver versions, settings, and accepted initial costate. A seed does not guarantee convergence.
 
-The box chart is produced in the analysis section of `MainBatchAnshJha.m` from completed runs across all four cases. It defaults to 100 attempts per case and writes generated data below `Results/Batch/`. This is a long computation; the checked-in box chart is provided as a reference output. Do not run the full batch unless you want to recreate that experiment.
+The batch script defaults to 100 seeded attempts per case and can take substantial time. It writes `Results/Batch/batchResults.mat` and plots final-mass distributions from completed runs:
 
-To save a figure created in MATLAB as a vector PDF, select its figure window and run `exportgraphics(gcf,"my-figure.pdf","ContentType","vector")` before opening another figure.
+```matlab
+run("run_batch.m")
+```
 
-## Where to change the model and plots
+An existing batch file is analyzed rather than recomputed. Use a new `batchFolder` when changing configuration. If changing `NoOfAttempts`, also update the analysis section's fixed 100-attempt completion-percentage denominator.
 
-- **Method, coordinates, backend, orbit count, initial/target states, vehicle constants, transfer time:** configuration block near the top of `MainAnshJha.m`. Keep corresponding physical constants in `MainBatchAnshJha.m` aligned when comparing or repeating batch cases.
-- **Continuation stages, shooting tolerance, retry count, and ODE tolerances:** `rhoValues`, `shootingTol`, `maxStage1Trials`, and `odeOptions` in the workflow script.
-- **Control smoothing laws:** `Symbolic/smoothThrottle.m`.
-- **Analytical dynamics and derivatives:** `Symbolic/buildCartesian.m` and `Symbolic/buildMEE.m`; CasADi versions are in the neighboring `build*Casadi.m` files.
-- **Coordinate transformations:** functions in `Frame Convertions/`.
-- **Generated dynamics, switching, Hamiltonian, and STM code:** rebuild into `Generated/` with the corresponding helper. Edit the source equations, not the generated MATLAB output.
-- **Plot content and style:** `Plotting/plotContinuationControls.m`, `Plotting/plotCartesianTransfer.m`, and `Plotting/plotMEETransfer.m`.
-- **Batch size, seeded attempts, and output location:** `NoOfAttempts`, `maxStage1Trials`, `cartesianBackend`, and `batchFolder` in `MainBatchAnshJha.m`.
+Export a selected figure with:
 
-## Citation and release status
+```matlab
+exportgraphics(gcf,"transfer.png","Resolution",180)
+exportgraphics(gcf,"transfer.pdf","ContentType","vector")
+```
 
-See [`CITATION.cff`](CITATION.cff) for provisional software citation metadata. Finalize it with a reviewed release. No DOI or open-source code license has been selected. All rights remain reserved while authorship and course-sharing permissions are reviewed.
+## Rebuild after changing equations
 
-This repository remains private pending manual owner review. The supplied figures are documented reference outputs, but exact single-run costate provenance and the original batch result dataset are not included.
+The build helpers skip outputs that already exist. Remove the affected generated outputs before rebuilding changed equations:
+
+- For MATLAB equations, regenerate with `buildAll()` (Symbolic Math Toolbox).
+- For CasADi equations, regenerate with `buildAllCasadi()`, then use `buildAllCasadiMex(true)` to rebuild existing MEX files.
+
+Generated C, MEX, serialized CasADi functions, and result data are excluded from Git. The included `Generated/*.m` files remain available for direct MATLAB evaluation. The optional `benchmark.m` compares MATLAB, CasADi, C MEX, and finite-difference implementations after the corresponding build steps.
+
+## Citation and reuse
+
+Use [CITATION.cff](CITATION.cff) to cite the software. No DOI has been assigned. See [COPYRIGHT.md](COPYRIGHT.md) for reuse terms; dependencies retain their own licenses.

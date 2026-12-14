@@ -1,4 +1,6 @@
-% Earth-to-Dionysus Indirect Optimization (Singular runs)
+%RUN_TRANSFER Solve one Earth-to-Dionysus transfer with smoothing continuation.
+% Edit the configuration below to select the formulation and boundary values.
+% Generated functions must be available before running this script.
 
 clc; clear;close all;
 
@@ -16,7 +18,7 @@ cartesianBackend = "mex"; % Choose symbolic or mex for Cartesian F and A_STM.
 
 mu_sun = 1.32712440018e11;
 
-model.mu = 1; % km^3/s^2
+model.mu = 1; % Nondimensional gravitational parameter
 model.DU = 1.495978707 * 1e8; % km
 model.TU = sqrt(model.DU^3/mu_sun); % s
 model.VU = model.DU/model.TU; % km/s
@@ -29,7 +31,7 @@ params.g0 = 9.80665*1e-3 /(model.DU/model.TU^2); % km/s^2 into ND
 params.c = params.Isp*params.g0; % ND
 params.T_max = 0.32 /model.FU; % N(kg*m/s^2) into ND
 BC.TOF = 3534 *24*60*60/model.TU; % days into ND
-N_rev = 16; % Number of revolutions (only for mee)
+N_rev = 5; % Additional full revolutions in the MEE terminal longitude
 
 r_E = [-3637871.081; 147099798.784; -2261.441]/model.DU; % ND
 v_E = [-30.265097; -0.8486854; 0.505 *1e-4]/model.VU; % ND
@@ -74,7 +76,7 @@ else
     BC.X0 = cartesian2mee(BC.X0, model.mu);
     BC.Xf = cartesian2mee(BC.Xf, model.mu);
 
-    % Always make true longitude L is larger than initial state
+    % Unwrap the terminal longitude before adding the requested revolutions.
     if BC.Xf(6)-BC.X0(6) < 0
         BC.Xf(6) = BC.Xf(6)+2*pi;
     end
@@ -232,8 +234,8 @@ end
 
 
 function [R, gradR] = SingleShooting_ResidualAndJacobian(zf, STMf, BC)
-% Propagate z0 via dynamics and calculate residual w.r.t BC. The variables
-% we have for this single shooting are costate values only.
+% Propagate the initial state and form the terminal boundary residual.
+% The shooting unknowns are the seven initial costate values.
 
     terminalError = zf(1:6) - BC.Xf(1:6);
     R = [terminalError; zf(14)];

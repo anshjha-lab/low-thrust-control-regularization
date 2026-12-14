@@ -3,6 +3,7 @@ function buildAllCasadi()
 % Hamiltonian (Hop) casadi files. If files exist, they will not be
 % generated.
 
+    requireCasadi();
     symbolicFolder = fileparts(mfilename("fullpath")); % Filepath for this function
     generatedFolder = fullfile(symbolicFolder, "..", "Generated"); %Output filepath
 

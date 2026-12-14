@@ -2,7 +2,9 @@ function mexPaths = buildAllCasadiMex(force)
 %BUILDALLCASADIMEX Build dynamics/STM MEX files for all four cases.
 %   buildAllCasadiMex()      skips existing MEX files
 %   buildAllCasadiMex(true)  rebuilds all four
-%   Significant amount of this code was made with AI.
+%   Configure a supported compiler with mex -setup C before the first build.
+
+    requireCasadi();
 
     if nargin < 1
         force = false;

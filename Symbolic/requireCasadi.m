@@ -1,0 +1,9 @@
+function requireCasadi()
+%REQUIRECASADI Check the current MATLAB path without assuming an install location.
+    if exist('casadi.SX', 'class') ~= 8
+        error('lowthrust:MissingCasadi', ...
+            ['CasADi is unavailable on the MATLAB path. Install a CasADi ', ...
+             'MATLAB interface compatible with your MATLAB release, add ', ...
+             'it to the MATLAB path, and rerun the build command.']);
+    end
+end

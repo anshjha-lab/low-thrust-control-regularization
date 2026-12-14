@@ -2,8 +2,8 @@ function buildCartesian(method, prefix)
     NofStates = 7; % 6 for pos/vel and 1 for mass
 
     syms t x y z vx vy vz ux uy uz m T_max c rho
-    delta = sym('delta', 'real'); % delta is a matlab function apparently
-    mu = sym('mu', 'real'); % mu is a matlab function apparently too
+    delta = sym('delta', 'real'); % Declare the throttle symbol explicitly.
+    mu = sym('mu', 'real'); % Declare the gravitational parameter explicitly.
 
     X = [x; y; z; vx; vy; vz];
     X_a = [X; m];
